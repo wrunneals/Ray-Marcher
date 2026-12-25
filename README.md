@@ -13,8 +13,8 @@
 First (very flat) Mandelbox rendering.
 ![first_fractal](/res/Image2.png)
 
-After adding in a Blinn-Phong shading model images are starting to look better.
-![shaded](/res/blinn-phong.png)
+After adding in a Blinn-Phong shading model (and fixing several bugs) images are starting to look better.
+![shaded](/res/WhiteBox.png)
 
 Tetrahedron
 ![tetra](/res/tetra.png)
