@@ -18,12 +18,12 @@ public class Renderer{
 	
 	// Config
 	public static final double screenGamma = 2.2;
-	private final int RESX = 1920 * 16;
-	private final int RESY = 1080 * 16;
+	private final int RESX = 1920 * 4;
+	private final int RESY = 1080 * 4;
 
 	// Scene objects
-	private Vector3 lightPos = new Vector3(-15, 12, 14);
-	Mandelbox boxy = new Mandelbox(new Vector3(1, 1, 1));
+	private Vector3 lightPos = new Vector3(30, 30, 0);
+	HexPrismbox boxy = new HexPrismbox(new Vector3(1, 1, 1));
 	
 	public Renderer(){}// nothing
 
@@ -33,8 +33,8 @@ public class Renderer{
 	}
 
 	// Helps get the specific object that was hit, may be move with the above function later...
-	private Hit getHitObject(Vector3 point){
-		return new Hit(point, boxy.getNormal(point), boxy.getColor());
+	private Hit getHitObject(Vector3 point, double hitThreshold){
+		return new Hit(point, boxy.getNormal(point, hitThreshold), boxy.getColor());
 	}
 
 	/** Calculates the color for the point. Currently this is done by just taking the dot product of the surface normal and the light direction and scaling the surface color.
@@ -49,7 +49,7 @@ public class Renderer{
 		//Blinn-Phong Shading Model
 		Vector3 lightColor = new Vector3(1, 1, 1);
 		Vector3 surfaceSpecColor = new Vector3(0.2, 0.2, 0.2); // this should be apart of a surface material class later...
-		double lightPower = 220.0;
+		double lightPower = 450.0;
 		Vector3 norm = h.getNormal();
 		Vector3 lightDir = lightPos.subtract(h.getPoint());
 		double distance = h.getPoint().subtract(lightPos).magnitude();
@@ -64,7 +64,7 @@ public class Renderer{
 			double theta = Math.max(halfDir.dot(norm), 0.0);
 			specular = Math.pow(theta, shininess);
 		}
-		Vector3 ambientColor = h.getColor().scale(0.05 * ambientOcclusion);
+		Vector3 ambientColor = h.getColor().scale(0.03 * Math.pow(ambientOcclusion, 6));
 		Vector3 diffuseColor = h.getColor().scale(lambertian * 0.5).multiply(lightColor.scale(lightPower / distance));
 		Vector3 specularColor = surfaceSpecColor.scale(specular).multiply(lightColor.scale(lightPower / distance));
 		Vector3 linearColor = ambientColor.add(diffuseColor.add(specularColor).scale(shadowVal));
@@ -85,7 +85,7 @@ public class Renderer{
 			double hitThreshold = t / RESY;
 			if(distance < hitThreshold){
 				// Hit
-				Hit h = getHitObject(r.getPoint(t));
+				Hit h = getHitObject(r.getPoint(t), hitThreshold);
 				Vector3 norm = h.getNormal();
 				double shadowVal = shadowMarch(r.getPoint(t), norm, hitThreshold);
 				double occlusion = 1.0 - (double)steps/(double)maxSteps;

@@ -27,8 +27,8 @@ public class Camera{
 		left = Vector3.J;
 		up = Vector3.K;
 		
-		position = new Vector3(-8.5, 7, 7.5);
-		lookAt(new Vector3(-5, 5, 5));
+		position = new Vector3(-12, 10, 0);
+		lookAt(new Vector3(0, 0, 0));
 	}
 
 	private void lookAt(Vector3 target){
