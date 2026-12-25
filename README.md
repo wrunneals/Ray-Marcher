@@ -18,5 +18,4 @@ After adding in a Blinn-Phong shading model (and fixing several bugs) images are
 
 Tetrahedron
 ![tetra](/res/tetra.png)
-![tetratip](/res/TetrahedronTip.png)
 
