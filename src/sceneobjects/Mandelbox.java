@@ -49,9 +49,8 @@ public class Mandelbox extends SceneObject{
 
 			//spherefold
 			double r2 = x * x + y * y + z * z;
-			double r = Math.sqrt(r2);
 
-			if(r < mr2){
+			if(r2 < mr2){
 				x = x * fr2 / mr2;
 				y = y * fr2 / mr2;
 				z = z * fr2 / mr2;
@@ -71,6 +70,11 @@ public class Mandelbox extends SceneObject{
 			dr = dr * Math.abs(scale) + 1.0;
 
 			i ++;
+
+			// Stop once the point has clearly escaped
+			if(x * x + y * y + z * z > 1e6){
+				break;
+			}
 		}
 		return Math.sqrt(x * x + y * y + z * z) / Math.abs(dr);
 	}

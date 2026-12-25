@@ -27,7 +27,14 @@ public class Camera{
 		left = Vector3.J;
 		up = Vector3.K;
 		
-		position = new Vector3(-15, 0, 0);
+		position = new Vector3(-8.5, 7, 7.5);
+		lookAt(new Vector3(-5, 5, 5));
+	}
+
+	private void lookAt(Vector3 target){
+		forward = target.subtract(position).normalize();
+		left = target.cross(Vector3.K, forward).normalize();
+		up = target.cross(forward, left);
 	}
 	
 	public Vector3 pixelToScreenCoord(int x, int y){

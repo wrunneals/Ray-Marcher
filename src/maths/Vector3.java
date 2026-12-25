@@ -29,6 +29,10 @@ public class Vector3{
 		return new Vector3(x + v.x, y + v.y, z + v.z);
 	}
 
+	public Vector3 cross(Vector3 a, Vector3 b){
+		return new Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+	}
+
 	public Vector3 multiply(Vector3 v){
 		return new Vector3(x * v.x, y * v.y, z * v.z);
 	}
