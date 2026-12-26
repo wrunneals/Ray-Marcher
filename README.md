@@ -1,5 +1,7 @@
 # Ray Marcher
  A "simple" ray marcher written in Java. Working towards an engine that will be able to render fractals in 3D in high definition for ... science?
+![zoom1](https://github.com/wrunneals/Ray-Marcher/blob/main/res/PseudoKleinian.gif?raw=true)
+ 
  ##### Notable progress:
  - Created a working version that can render simple shapes (spheres) with shadows.
  - Created a working DE for the Madelbox and successfully rendered a very flat looking image.
