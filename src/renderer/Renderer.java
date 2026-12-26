@@ -20,6 +20,9 @@ public class Renderer{
 	public static final double screenGamma = 2.2;
 	private final int RESX = 1920 * 4;
 	private final int RESY = 1080 * 4;
+	private final double LENS_ZOOM = 1.0;  // narrows the field of view, perspective stays the same
+	private final double DOLLY_ZOOM = 1.0; // moves the camera towards the target
+	private final Vector3 TARGET = new Vector3(0, 0, 0); // point the camera looks at, and zooms towards
 
 	// Scene objects
 	private Vector3 lightPos = new Vector3(30, 30, 0);
@@ -73,16 +76,18 @@ public class Renderer{
 
 	/** Marches a ray based on a distance function. If a colision occurs it will return the color of the surface that was hit, otherwise it will return the background color.
 	 * @param r The ray to march, will be advanced by the min distance from the distance field each iteration.
+	 * @param eye The position of the camera.
+	 * @param pixelScale Hit threshold per unit of distance travelled, based on how much a pixel covers.
 	 * @return Will return the color of the surface if a surface if hit, otherwise the background color will be returned.
 	 */
-	private Color rayMarch(Ray r, Vector3 eye){
+	private Color rayMarch(Ray r, Vector3 eye, double pixelScale){
 		int maxSteps = 255;
 		double maxDistance = 30;
 		int steps = 0;
 		double t = 0;
 		while(steps < maxSteps){
 			double distance = sceneDE(r.getPoint(t));
-			double hitThreshold = t / RESY;
+			double hitThreshold = t * pixelScale;
 			if(distance < hitThreshold){
 				// Hit
 				Hit h = getHitObject(r.getPoint(t), hitThreshold);
@@ -137,14 +142,16 @@ public class Renderer{
 	 * @return The Bufferred image of the rendered scene.
 	 */
 	public BufferedImage renderScene(){
-		Camera view = new Camera(RESX, RESY);
+		Camera view = new Camera(RESX, RESY, TARGET, LENS_ZOOM, DOLLY_ZOOM);
+		// Half the width of a pixel one unit away from the camera
+		double pixelScale = view.getViewHeight() / (2.0 * RESY);
 		BufferedImage ouputImage = new BufferedImage(RESX, RESY, BufferedImage.TYPE_INT_RGB);
 		// Rows are independent, so render them in parallel
 		IntStream.range(0, RESY).parallel().forEach(y -> {
 			for(int x = 0; x < RESX; x ++){
 				Vector3 dir = view.pixelToScreenCoord(x, y);
 				Ray r = new Ray(view.getPos(), dir);
-				Color c = rayMarch(r, view.getPos());
+				Color c = rayMarch(r, view.getPos(), pixelScale);
 				ouputImage.setRGB(x, y, c.getRGB());
 			}
 		});

@@ -12,23 +12,32 @@ public class Camera{
 	private Vector3 left;
 	
 	private double aspectRatio;
-	private double viewHeight = 2.0;
+	private double viewHeight;
 	private double viewWidth;
-	
+
 	private Vector3 position;
-	
-	public Camera(int resx, int resy){
+
+	/**
+	 * @param resx Image width in pixels.
+	 * @param resy Image height in pixels.
+	 * @param target Point the camera looks at, shown in the center of the image.
+	 * @param lensZoom Narrows the field of view. 1.0 is the default 90 degrees, larger values magnify.
+	 * @param dollyZoom Moves the camera towards the target. 1.0 is the default distance, 2.0 is half as far.
+	 */
+	public Camera(int resx, int resy, Vector3 target, double lensZoom, double dollyZoom){
 		this.resx = resx;
 		this.resy = resy;
 		aspectRatio = (double) resx / (double) resy;
+		viewHeight = 2.0 / lensZoom;
 		viewWidth = viewHeight * aspectRatio;
-		
+
 		forward = Vector3.I;
 		left = Vector3.J;
 		up = Vector3.K;
-		
-		position = new Vector3(-12, 10, 0);
-		lookAt(new Vector3(0, 0, 0));
+
+		Vector3 start = new Vector3(-12, 10, 0);
+		position = target.add(start.subtract(target).scale(1.0 / dollyZoom));
+		lookAt(target);
 	}
 
 	private void lookAt(Vector3 target){
@@ -49,5 +58,10 @@ public class Camera{
 
 	public Vector3 getPos(){
 		return position;
+	}
+
+	/** Height of the virtual screen, which sits 1 unit in front of the camera. */
+	public double getViewHeight(){
+		return viewHeight;
 	}
 }
