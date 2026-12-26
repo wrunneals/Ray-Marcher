@@ -1,5 +1,5 @@
 # Ray Marcher
- A "simple" ray marcher written in Java. Working towards an engine that will be able to render fractals in 3D in high definition for ... science?
+ A "simple" ray marcher written in Java. Working towards an engine that will be able to render fractals in 3D in high definition for ... science?<br><br>
 ![zoom1](https://github.com/wrunneals/Ray-Marcher/blob/main/res/PseudoKleinian.gif?raw=true)
  
  ##### Notable progress:
