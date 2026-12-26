@@ -10,9 +10,7 @@ public class RayMarcher{
 	
 	public static void main(String[] args){
 		Renderer r = new Renderer();
-		double lightHeight = 20;
 		for(int i = 0; i < 1; i ++){
-			r.setLightPos(new Vector3(-30, 0, lightHeight));
 			BufferedImage outputImage = r.renderScene();
 			File outputFile = new File("output" + i + ".png");
 			try{
@@ -21,7 +19,6 @@ public class RayMarcher{
 			catch(IOException e){
 				e.printStackTrace();
 			}
-			lightHeight --;
 		}
 	}
 }
