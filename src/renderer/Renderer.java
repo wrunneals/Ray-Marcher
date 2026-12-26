@@ -1,9 +1,3 @@
-/* TODO:
-	- in direct lighting (bounces)
-	- clean and comment
-	- other fractals (mandelbulb, platonics)
-*/
-
 package renderer;
 
 import java.awt.Color;
@@ -21,12 +15,16 @@ public class Renderer{
 	private static final int SAMPLES = 3;
 	private final int RESX = 1920;
 	private final int RESY = 1080;
-	private final double DOLLY_ZOOM = 1.0; // moves the camera towards the target
+	private final double DOLLY_ZOOM = 0.35; // 0.35 is the wide framing, 1.0 the close one, higher moves in further
 	// a lit point on the surface, so the camera can keep closing in on it
 	private final Vector3 TARGET = new Vector3(1.39026978157402, 1.8165743640338372, 0.2211875300829603);
 
 	// Scene objects
-	private Vector3 lightPos; // placed relative to the camera in renderScene
+	private final Light[] lights = {
+		new Light( 0.6, 0.3, 0.2, new Vector3(1.0, 0.55, 0.2), 1.6),  // orange, left
+		new Light(-0.6, 0.2, 0.2, new Vector3(0.2, 0.55, 1.0), 1.6),  // blue, right
+		new Light( 0.0, -0.4, 0.6, new Vector3(1.0, 0.2, 0.7), 0.8), // magenta, low and deep
+	};
 	PseudoKleinian boxy = new PseudoKleinian(new Vector3(1, 1, 1));
 	
 	public Renderer(){}// nothing
@@ -41,38 +39,39 @@ public class Renderer{
 		return new Hit(point, boxy.getNormal(point, hitThreshold), boxy.getColor());
 	}
 
-	/** Calculates the color for the point. Currently this is done by just taking the dot product of the surface normal and the light direction and scaling the surface color.
-	 * Though this will later handle shadows and phong shading.
+	/** Calculates the color for the point with Blinn-Phong shading, adding up every light.
 	 * @param h The surface hit to calculate the lighting for.
 	 * @param eye The position of the camera.
-	 * @param shadowVal Fraction of direct light reaching the point.
+	 * @param lightPositions Where each light is for this frame.
+	 * @param hitThreshold The hit distance used for this point, also used for its shadows.
 	 * @param ambientOcclusion Scale factor for the ambient light.
 	 * @return The color of the surface point with lighting.
 	 */
-	private Vector3 calculateColor(Hit h, Vector3 eye, double shadowVal, double ambientOcclusion){
-		//Blinn-Phong Shading Model
-		Vector3 lightColor = new Vector3(1.0, 0.9, 0.75); // warm white
+	private Vector3 calculateColor(Hit h, Vector3 eye, Vector3[] lightPositions, double hitThreshold, double ambientOcclusion){
 		Vector3 surfaceSpecColor = new Vector3(0.2, 0.2, 0.2); // this should be apart of a surface material class later...
-		// grows with the square of the distance, to cancel the falloff as the camera closes in
-		double lightPower = 2.0 * Math.pow(TARGET.subtract(eye).magnitude(), 2);
-		Vector3 norm = h.getNormal();
-		Vector3 lightDir = lightPos.subtract(h.getPoint());
-		double distance = h.getPoint().subtract(lightPos).magnitude();
-		distance *= distance;
-		lightDir = lightDir.normalize();
-		double lambertian = Math.max(lightDir.dot(norm), 0.0);
 		double shininess = 16.0;
-		double specular = 0.0;
-		if(lambertian > 0.0){
-			Vector3 veiwDir = eye.subtract(h.getPoint()).normalize();
-			Vector3 halfDir = lightDir.add(veiwDir).normalize();
-			double theta = Math.max(halfDir.dot(norm), 0.0);
-			specular = Math.pow(theta, shininess);
+		Vector3 norm = h.getNormal();
+		Vector3 viewDir = eye.subtract(h.getPoint()).normalize();
+		// grows with the square of the distance, to cancel the falloff as the camera closes in
+		double reach = Math.pow(TARGET.subtract(eye).magnitude(), 2);
+		Vector3 linearColor = h.getColor().scale(0.02 * Math.pow(ambientOcclusion, 3));
+
+		for(int i = 0; i < lights.length; i ++){
+			Vector3 lightDir = lightPositions[i].subtract(h.getPoint());
+			double distance = lightDir.magnitude();
+			lightDir = lightDir.normalize();
+			double lambertian = Math.max(lightDir.dot(norm), 0.0);
+			if(lambertian <= 0.0){
+				continue; // facing away, so no need to march a shadow
+			}
+			Vector3 halfDir = lightDir.add(viewDir).normalize();
+			double specular = Math.pow(Math.max(halfDir.dot(norm), 0.0), shininess);
+			double falloff = lights[i].power * reach / (distance * distance);
+			Vector3 diffuseColor = h.getColor().scale(lambertian * 0.5);
+			Vector3 specularColor = surfaceSpecColor.scale(specular * 0.5);
+			double shadowVal = shadowMarch(h.getPoint(), norm, lightPositions[i], hitThreshold);
+			linearColor = linearColor.add(diffuseColor.add(specularColor).multiply(lights[i].color).scale(falloff * shadowVal));
 		}
-		Vector3 ambientColor = h.getColor().scale(0.03 * Math.pow(ambientOcclusion, 3));
-		Vector3 diffuseColor = h.getColor().scale(lambertian * 0.5).multiply(lightColor.scale(lightPower / distance));
-		Vector3 specularColor = surfaceSpecColor.scale(specular * 0.5).multiply(lightColor.scale(lightPower / distance));
-		Vector3 linearColor = ambientColor.add(diffuseColor.add(specularColor).scale(shadowVal));
 		return linearColor.pow(1.0 / screenGamma);
 	}
 
@@ -80,7 +79,7 @@ public class Renderer{
 	 * @param r The ray to march, will be advanced by the min distance from the distance field each iteration.
 	 * @return Will return the color of the surface if a surface if hit, otherwise the background color will be returned.
 	 */
-	private Vector3 rayMarch(Ray r, Vector3 eye){
+	private Vector3 rayMarch(Ray r, Vector3 eye, Vector3[] lightPositions){
 		int maxSteps = MAXSTEPS;
 		double maxDistance = 30;
 		int steps = 0;
@@ -91,10 +90,8 @@ public class Renderer{
 			if(distance < hitThreshold){
 				// Hit
 				Hit h = getHitObject(r.getPoint(t), hitThreshold);
-				Vector3 norm = h.getNormal();
-				double shadowVal = shadowMarch(r.getPoint(t), norm, hitThreshold);
 				double occlusion = 1.0 - (double)steps/(double)maxSteps;
-				return calculateColor(h, eye, shadowVal, occlusion);
+				return calculateColor(h, eye, lightPositions, hitThreshold, occlusion);
 			}
 			if(t > maxDistance){
 				// Return background color
@@ -111,7 +108,7 @@ public class Renderer{
 	 * @param norm The surface normal at the point p.
 	 * @return Function returns 0.0 if the point is obscured by some object in the distance field. Otherwise returns 1.0 scaled by the penumbra factor.
 	 */
-	private double shadowMarch(Vector3 p, Vector3 norm, double hitThreshold){
+	private double shadowMarch(Vector3 p, Vector3 norm, Vector3 lightPos, double hitThreshold){
 		Vector3 lightDir = p.subtract(lightPos).normalize().scale(-1);
 		Vector3 orig = p.add(norm.scale(hitThreshold * 2.0));
 		Ray r = new Ray(orig, lightDir);
@@ -142,7 +139,10 @@ public class Renderer{
 	 */
 	public BufferedImage renderScene(){
 		Camera view = new Camera(RESX, RESY, TARGET, DOLLY_ZOOM);
-		lightPos = view.lightAt(TARGET, -0.5, 0.3, 0.2);
+		Vector3[] lightPositions = new Vector3[lights.length];
+		for(int i = 0; i < lights.length; i ++){
+			lightPositions[i] = view.lightAt(TARGET, lights[i].side, lights[i].rise, lights[i].ahead);
+		}
 		BufferedImage ouputImage = new BufferedImage(RESX, RESY, BufferedImage.TYPE_INT_RGB);
 		// Rows are independent, so render them in parallel
 		IntStream.range(0, RESY).parallel().forEach(y -> {
@@ -154,7 +154,7 @@ public class Renderer{
 						double px = x + (sx + 0.5) / SAMPLES - 0.5;
 						double py = y + (sy + 0.5) / SAMPLES - 0.5;
 						Ray r = new Ray(view.getPos(), view.pixelToScreenCoord(px, py));
-						Vector3 c = rayMarch(r, view.getPos());
+						Vector3 c = rayMarch(r, view.getPos(), lightPositions);
 						// clamp so one bright highlight can't dominate the pixel
 						sum = sum.add(new Vector3(Math.min(c.x, 1), Math.min(c.y, 1), Math.min(c.z, 1)));
 					}
