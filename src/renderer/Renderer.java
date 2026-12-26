@@ -21,9 +21,9 @@ public class Renderer{
 
 	// Scene objects
 	private final Light[] lights = {
-		new Light( 0.6, 0.3, 0.2, new Vector3(1.0, 0.55, 0.2), 1.6),  // orange, left
-		new Light(-0.6, 0.2, 0.2, new Vector3(0.2, 0.55, 1.0), 1.6),  // blue, right
-		new Light( 0.0, -0.4, 0.6, new Vector3(1.0, 0.2, 0.7), 0.8), // magenta, low and deep
+		new Light( 6.0,  0.8, -0.2, new Vector3(1.0, 0.55, 0.2), 307.2),  // orange, far left
+		new Light(-6.0,  0.8, -0.2, new Vector3(0.2, 0.55, 1.0), 307.2),  // blue, far right
+		new Light( 0.0, -4.8,  0.2, new Vector3(1.0, 0.2, 0.7), 153.6),  // magenta, far below
 	};
 	PseudoKleinian boxy = new PseudoKleinian(new Vector3(1, 1, 1));
 	
